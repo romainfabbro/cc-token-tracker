@@ -1,6 +1,4 @@
-from datetime import datetime, timezone
-
-import pytest
+from datetime import UTC, datetime
 
 from cc_track.models import (
     AgentInfo,
@@ -10,8 +8,8 @@ from cc_track.models import (
     bar,
     fmt_dur,
     fmt_n,
+    short_model,
 )
-
 
 # ── Toks ──────────────────────────────────────────────────────────────────────
 
@@ -112,14 +110,14 @@ def test_session_duration_none_when_no_times():
 
 def test_session_duration_none_when_only_start():
     s = Session(sid="abc", project="p")
-    s.t_start = datetime(2026, 4, 30, 10, 0, 0, tzinfo=timezone.utc)
+    s.t_start = datetime(2026, 4, 30, 10, 0, 0, tzinfo=UTC)
     assert s.duration_seconds() is None
 
 
 def test_session_duration_seconds():
     s = Session(sid="abc", project="p")
-    s.t_start = datetime(2026, 4, 30, 10, 0, 0, tzinfo=timezone.utc)
-    s.t_end = datetime(2026, 4, 30, 10, 5, 30, tzinfo=timezone.utc)
+    s.t_start = datetime(2026, 4, 30, 10, 0, 0, tzinfo=UTC)
+    s.t_end = datetime(2026, 4, 30, 10, 5, 30, tzinfo=UTC)
     assert s.duration_seconds() == 330.0
 
 
@@ -179,3 +177,23 @@ def test_bar_clamps_above_one():
 
 def test_bar_clamps_below_zero():
     assert bar(-0.5, 4) == "░░░░"
+
+
+# ── short_model ───────────────────────────────────────────────────────────────
+
+def test_short_model_claude_code_format():
+    assert short_model("claude-sonnet-4-6") == "Sonnet 4.6"
+    assert short_model("claude-opus-4-7") == "Opus 4.7"
+    assert short_model("claude-haiku-4-5") == "Haiku 4.5"
+
+
+def test_short_model_copilot_dot_format():
+    assert short_model("claude-sonnet-4.6") == "Sonnet 4.6"
+    assert short_model("claude-sonnet-4.5") == "Sonnet 4.5"
+    assert short_model("claude-haiku-4.5") == "Haiku 4.5"
+    assert short_model("claude-opus-4.7") == "Opus 4.7"
+    assert short_model("claude-opus-4.5") == "Opus 4.5"
+
+
+def test_short_model_unknown_passthrough():
+    assert short_model("some-unknown-model") == "some-unknown-model"

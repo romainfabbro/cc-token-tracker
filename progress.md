@@ -50,7 +50,7 @@ Last updated: 2026-04-30
 - [x] **Task C1** — Create Copilot test fixture (`tests/fixtures/copilot_session.jsonl`)
 - [x] **Task C2** — Write failing tests (`tests/test_copilot_parser.py`)
 - [x] **Task C3** — Implement `src/cc_track/copilot_parser.py`
-- [ ] **Task C4** — Add Copilot dot-format model names to `MODEL_SHORT` (`models.py`)
+- [x] **Task C4** — Add Copilot dot-format model names to `MODEL_SHORT` (`models.py`)
 - [ ] **Task C5** — Add `--copilot` flag to all CLI commands (`cli.py`)
 
 | Task | Command | Result |

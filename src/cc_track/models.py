@@ -3,9 +3,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Optional
 
 MODEL_SHORT: dict[str, str] = {
+    # Claude Code format (dashes)
     "claude-opus-4-7": "Opus 4.7",
     "claude-sonnet-4-6": "Sonnet 4.6",
     "claude-haiku-4-5-20251001": "Haiku 4.5",
@@ -13,6 +13,12 @@ MODEL_SHORT: dict[str, str] = {
     "claude-sonnet-3-5-20241022": "Sonnet 3.5",
     "claude-sonnet-3-5": "Sonnet 3.5",
     "claude-opus-3": "Opus 3",
+    # Copilot format (dots)
+    "claude-opus-4.7": "Opus 4.7",
+    "claude-opus-4.5": "Opus 4.5",
+    "claude-sonnet-4.6": "Sonnet 4.6",
+    "claude-sonnet-4.5": "Sonnet 4.5",
+    "claude-haiku-4.5": "Haiku 4.5",
 }
 
 
@@ -107,8 +113,8 @@ class AgentInfo:
 class Session:
     sid: str
     project: str
-    t_start: Optional[datetime] = None
-    t_end: Optional[datetime] = None
+    t_start: datetime | None = None
+    t_end: datetime | None = None
     models: dict[str, Toks] = field(default_factory=dict)
     tools: dict[str, int] = field(default_factory=dict)
     agents: list[AgentInfo] = field(default_factory=list)
@@ -116,7 +122,7 @@ class Session:
     turns_timeline: list[Turn] = field(default_factory=list)
     turn_count: int = 0
 
-    def duration_seconds(self) -> Optional[float]:
+    def duration_seconds(self) -> float | None:
         if self.t_start and self.t_end:
             return (self.t_end - self.t_start).total_seconds()
         return None
