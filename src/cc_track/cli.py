@@ -227,15 +227,38 @@ def cmd_report(
             proj = path.parent.name
         session = load_session(path, proj)
 
+    import shutil
+    import tempfile
+    import webbrowser
+
     _backfill_history(copilot=copilot)
 
     history = load_history()
-    output_path = build_report(session, history)
-    typer.echo(f"Report saved to: {output_path}")
 
-    if not no_open:
-        import webbrowser
-        webbrowser.open(output_path.as_uri())
+    serve_dir = Path(tempfile.mkdtemp(prefix="cc-track-report-"))
+    try:
+        output_path = build_report(session, history, output_path=serve_dir / "index.html")
+        typer.echo(f"Report saved to: {output_path}")
+
+        srv, port = start_live_server(serve_dir)
+        url = f"http://localhost:{port}"
+        typer.echo(f"Report served at {url}")
+        typer.echo("Press Ctrl+C to stop.")
+
+        if not no_open:
+            webbrowser.open(url)
+
+        try:
+            while True:
+                import time
+                time.sleep(1)
+        except KeyboardInterrupt:
+            pass
+
+        srv.shutdown()
+        typer.echo("Stopped.")
+    finally:
+        shutil.rmtree(serve_dir, ignore_errors=True)
 
 
 def _save_session_summary(session: object, copilot: bool = False) -> None:
