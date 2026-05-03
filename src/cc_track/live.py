@@ -12,6 +12,7 @@ from socketserver import TCPServer
 from threading import Thread
 
 from cc_track.analysis import build_insights, compact_advice, score_session
+from cc_track.copilot_parser import find_latest_copilot, load_copilot_session
 from cc_track.dashboard import GRADE_COLORS
 from cc_track.models import Session, fmt_dur, fmt_n
 from cc_track.parser import find_latest, load_session
@@ -488,6 +489,7 @@ def run_live_loop(
     serve_dir: Path,
     server: TCPServer,  # type: ignore[type-arg]
     interval: float = 3.0,
+    copilot: bool = False,
 ) -> None:
     """Watch session_path for changes and refresh data.json. Blocks until Ctrl+C."""
     watched = session_path
@@ -497,7 +499,7 @@ def run_live_loop(
     try:
         while True:
             try:
-                new_latest = find_latest()
+                new_latest = find_latest_copilot() if copilot else find_latest()
                 if new_latest and new_latest != watched:
                     watched = new_latest
                     proj = watched.parent.name
@@ -506,7 +508,9 @@ def run_live_loop(
                 mtime = watched.stat().st_mtime
                 if mtime != last_mtime:
                     last_mtime = mtime
-                    session = load_session(watched, proj)
+                    session = (
+                        load_copilot_session(watched) if copilot else load_session(watched, proj)
+                    )
                     data = build_live_data(session)
                     (serve_dir / "data.json").write_text(
                         json.dumps(data), encoding="utf-8"

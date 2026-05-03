@@ -138,8 +138,6 @@ def cmd_live(
         _rich_ok = False
 
     if _rich_ok:
-        import os
-
         from rich.console import Console, Group
         from rich.live import Live
 
@@ -359,7 +357,7 @@ def cmd_live_report(
         if not no_open:
             webbrowser.open(url)
 
-        run_live_loop(path, serve_dir, srv, interval=interval)
+        run_live_loop(path, serve_dir, srv, interval=interval, copilot=copilot)
         typer.echo("Stopped.")
     finally:
         shutil.rmtree(serve_dir, ignore_errors=True)
@@ -371,6 +369,7 @@ def cmd_trends(
     copilot: CopilotFlag = False,
 ) -> None:
     """Show efficiency trends and patterns across recent sessions."""
+    _backfill_history(copilot=copilot)
     history = load_history()
     print_trends(history, use_rich=not no_rich)
 

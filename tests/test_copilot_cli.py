@@ -20,7 +20,6 @@ def _make_session(sid: str = "copilot-session-id", project: str = "my-repo") -> 
 def test_cmd_show_copilot(monkeypatch):
     session = _make_session()
 
-    monkeypatch.setattr("cc_track.cli.find_latest_copilot", lambda: None)
     monkeypatch.setattr("cc_track.cli.load_copilot_session", lambda p: session)
     monkeypatch.setattr("cc_track.cli.load_history", lambda: [])
     monkeypatch.setattr("cc_track.cli.session_already_saved", lambda sid: True)
