@@ -87,11 +87,11 @@ def test_parse_turns_timeline(copilot_events):
     turns = session.turns_timeline
     assert len(turns) == 2
     assert turns[0].index == 1
-    assert turns[0].cumulative_input == 223
+    assert turns[0].cumulative_input == 0
     assert turns[0].output == 223
     assert turns[0].tool_count == 2
     assert turns[1].index == 2
-    assert turns[1].cumulative_input == 373
+    assert turns[1].cumulative_input == 0
     assert turns[1].output == 150
     assert turns[1].tool_count == 0
 

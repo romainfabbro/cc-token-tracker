@@ -5,59 +5,45 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from cc_track.models import Session, Toks, Turn
+from cc_track.parser import _read_jsonl
 
 COPILOT_DIR: Path = Path.home() / ".copilot" / "session-state"
 
 
-def _read_jsonl(path: Path) -> list[dict]:
-    rows: list[dict] = []
-    try:
-        with open(path, encoding="utf-8") as fh:
-            for line in fh:
-                stripped = line.strip()
-                if stripped:
-                    try:
-                        rows.append(json.loads(stripped))
-                    except json.JSONDecodeError:
-                        pass
-    except (OSError, PermissionError):
-        pass
-    return rows
-
-
 def _project_from_events_file(path: Path) -> str:
     """Extract project name from events.jsonl by finding first session.start event.
-    
+
     Fast path that stops after finding the first session.start event.
     Returns project name from repository field (last part after /) or cwd basename.
     Falls back to "unknown" if neither is available.
     """
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                row = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if row.get("type") == "session.start":
-                data = row.get("data", {})
-                repo = data.get("context", {}).get("repository", "")
-                if repo and "/" in repo:
-                    return repo.split("/")[-1]
-                cwd = data.get("context", {}).get("cwd", "")
-                return Path(cwd).name if cwd else "unknown"
+    try:
+        with open(path) as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    row = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if row.get("type") == "session.start":
+                    data = row.get("data", {})
+                    repo = data.get("context", {}).get("repository", "")
+                    if repo and "/" in repo:
+                        return repo.split("/")[-1]
+                    cwd = data.get("context", {}).get("cwd", "")
+                    return Path(cwd).name if cwd else "unknown"
+    except OSError:
+        pass
     return "unknown"
 
 
-def _parse_copilot_events(events: list[dict]) -> Session:
+def _parse_copilot_events(events: list[dict], project: str = "") -> Session:
     session_id = ""
-    project = ""
     models: dict[str, Toks] = {}
     tools: dict[str, int] = {}
     turn_count = 0
-    cumulative_output = 0
     turns: list[Turn] = []
     t_start: datetime | None = None
     t_end: datetime | None = None
@@ -80,23 +66,23 @@ def _parse_copilot_events(events: list[dict]) -> Session:
 
         if event_type == "session.start":
             session_id = data.get("sessionId", "")
-            ctx = data.get("context") or {}
-            repo = ctx.get("repository", "")
-            if repo and "/" in repo:
-                project = repo.split("/", 1)[1]
-            else:
-                cwd = ctx.get("cwd", "")
-                project = Path(cwd).name if cwd else ""
+            if not project:
+                ctx = data.get("context") or {}
+                repo = ctx.get("repository", "")
+                if repo and "/" in repo:
+                    project = repo.split("/")[-1]
+                else:
+                    cwd = ctx.get("cwd", "")
+                    project = Path(cwd).name if cwd else ""
 
         elif event_type == "assistant.message":
             turn_count += 1
             out_tokens = data.get("outputTokens", 0)
-            cumulative_output += out_tokens
             tool_requests = data.get("toolRequests") or []
             turns.append(
                 Turn(
                     index=turn_count,
-                    cumulative_input=cumulative_output,
+                    cumulative_input=0,   # per-turn input not available in Copilot events
                     output=out_tokens,
                     tool_count=len(tool_requests),
                 )
@@ -139,7 +125,8 @@ def _parse_copilot_events(events: list[dict]) -> Session:
 
 def load_copilot_session(path: Path) -> Session:
     events = _read_jsonl(path)
-    session = _parse_copilot_events(events)
+    project = _project_from_events_file(path)
+    session = _parse_copilot_events(events, project=project)
     if not session.sid:
         session.sid = path.parent.name
     return session
