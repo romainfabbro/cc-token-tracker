@@ -8,12 +8,12 @@ import pytest
 
 from cc_track.copilot_parser import (
     _parse_copilot_events,
+    _project_from_events_file,
     all_copilot_sessions,
     find_latest_copilot,
     load_copilot_session,
 )
 from cc_track.models import Session, Toks
-
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
@@ -30,7 +30,13 @@ def copilot_events() -> list[dict]:
     return rows
 
 
-# ── _parse_copilot_events ─────────────────────────────────────────────────────
+# ── _project_from_events_file ─────────────────────────────────────────────────
+
+def test_project_from_events_file():
+    path = FIXTURES_DIR / "copilot_session.jsonl"
+    result = _project_from_events_file(path)
+    assert result == "my-project"
+
 
 def test_parse_session_id(copilot_events):
     session = _parse_copilot_events(copilot_events)

@@ -25,6 +25,32 @@ def _read_jsonl(path: Path) -> list[dict]:
     return rows
 
 
+def _project_from_events_file(path: Path) -> str:
+    """Extract project name from events.jsonl by finding first session.start event.
+    
+    Fast path that stops after finding the first session.start event.
+    Returns project name from repository field (last part after /) or cwd basename.
+    Falls back to "unknown" if neither is available.
+    """
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if row.get("type") == "session.start":
+                data = row.get("data", {})
+                repo = data.get("context", {}).get("repository", "")
+                if repo and "/" in repo:
+                    return repo.split("/")[-1]
+                cwd = data.get("context", {}).get("cwd", "")
+                return Path(cwd).name if cwd else "unknown"
+    return "unknown"
+
+
 def _parse_copilot_events(events: list[dict]) -> Session:
     session_id = ""
     project = ""
