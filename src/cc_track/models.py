@@ -88,6 +88,8 @@ class Toks:
 class Turn:
     index: int
     cumulative_input: int
+    output: int = 0
+    tool_count: int = 0
 
 
 @dataclass

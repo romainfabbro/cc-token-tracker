@@ -45,6 +45,25 @@ Last updated: 2026-04-30
 
 ---
 
+## Copilot Support Feature (branch: feat/copilot-support)
+
+- [x] **Task C1** — Create Copilot test fixture (`tests/fixtures/copilot_session.jsonl`)
+- [x] **Task C2** — Write failing tests (`tests/test_copilot_parser.py`)
+- [ ] **Task C3** — Implement `src/cc_track/copilot_parser.py`
+- [ ] **Task C4** — Add Copilot dot-format model names to `MODEL_SHORT` (`models.py`)
+- [ ] **Task C5** — Add `--copilot` flag to all CLI commands (`cli.py`)
+
+| Task | Command | Result |
+|------|---------|--------|
+| baseline | `uv run pytest` | ✅ 175/175 |
+| C1 | fixture valid JSONL | ✅ 6/6 lines |
+| C2 | `pytest tests/test_copilot_parser.py` fails as expected | ✅ ModuleNotFoundError |
+| C3 | `pytest tests/test_copilot_parser.py` all pass | |
+| C4 | `pytest tests/test_models.py` all pass | |
+| C5 | `pytest tests/test_cli.py` + full suite | |
+
+---
+
 ## Notes
 
 - Task 4 had 2 test-expectation bugs (wrong expected values in `test_classify_mixed` and `test_compact_advice_returns_turn_number`). Fixed in tests, logic was correct.
